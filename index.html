@@ -213,6 +213,17 @@ g.before(d);
 [...g.children].forEach(b=>{const n=b.title=="Aucun"?"":b.title;b.classList.toggle("on",n==(v[k+couche]||""));b.onclick=()=>{const y=scrollY;v[k+couche]=n;delete v['d_'+k+couche];delete v['m_'+k+couche];compose();menu();scrollTo(0,y)}})};
 compose();menu();
 </script>
+<script>
+// Creatures dont la tete garde ses couleurs d'origine : le corps (et la queue) les reprennent
+{const O=["#faece7","#f9d5ba","#e4a47c","#cc8665","#99423c","#271920"],vert=["#53bf71","#39aa4e","#228236","#1d6a2a","#09320b","#140c09"],
+P={lezard:vert,troll:vert,gobelin:vert,loup:["#624135","#473730","#2e221e","#251b19","#1e120e","#000000"],
+sanglier:["#624135","#473730","#382a25","#251b19","#140e0c","#000000"],wartotaur:["#975b5a","#624135","#473730","#35271f","#251b19","#000000"]},avant=calque;
+calque=function(g,p,c,r){const n=ESPECES[v.sexe],t=P[v.sexe];
+if(t&&p&&c==n[3]){if(p==J.S[v.sexe].corps)return avant(g,p,"#ffffff",{...Object.fromEntries(O.map((o,i)=>[o,t[i]])),...r});
+if(p==J.S[v.sexe].base)return avant(g,p,"#ffffff",r);
+if(p.includes("/tail/"))return avant(g,p,t[1],r)}
+return avant(g,p,c,r)};compose();menu()}
+</script>
 <script src="anim/liste.js"></script>
 <style>#essai{position:fixed;inset:0;z-index:20;background:#14102b;text-align:center;overflow:auto}#essai canvas{position:static;width:min(960px,96vw);border-radius:12px;background:#86d068;image-rendering:pixelated}#essai p{margin:6px}</style>
 <script>
