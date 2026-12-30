@@ -224,6 +224,36 @@ if(p==J.S[v.sexe].base)return avant(g,p,"#ffffff",r);
 if(p.includes("/tail/"))return avant(g,p,t[1],r)}
 return avant(g,p,c,r)};compose();menu()}
 </script>
+<style>@media(max-width:800px){#cote{display:contents!important}#cote>*{order:-1;align-self:center}#cote>div:not(#tourne){order:1}
+#cote canvas#c{position:sticky!important;top:0;z-index:6;width:min(190px,50vw)!important;flex:none}}
+#options{margin:8px 0}#options label{width:auto;display:inline-block;margin-right:10px}</style>
+<script>
+{const METAL=["#1d222c","#47505f","#737f91","#a4b0c0","#dce4ee"],avant=calque;
+const METAUX={Or:["#3a2606","#8a5f12","#c99522","#f0c53f","#fff0a8"],Cuivre:["#24100a","#5e2514","#8f3f1f","#c0602c","#f09a55"],Rouille:["#26140e","#5a2f1c","#8a4b28","#a9714a","#8f9aa3"],"Néon":["#05060c","#141a2e","#232c4d","#36447a","#3ff5d0"]};window.METAUX=METAUX;
+// parties robotiques : la peau des zones cochees passe en metal
+calque=function(g,p,c,r){const rb=v.robot||{},d=J.S[v.sexe],t=piece('tete'),corps=p==d.corps,tete=p==(t&&t[2]||d.base);
+if(!(corps&&(rb.bras||rb.torse||rb.jambes))&&!(tete&&rb.tete))return avant(g,p,c,r);
+const k=document.createElement('canvas');k.width=576;k.height=256;const x=k.getContext('2d');avant(x,p,c,r);
+const im=x.getImageData(0,0,576,256),o=im.data,a=corps&&ancresCorps();
+for(let i=0;i<o.length;i+=4){if(!o[i+3])continue;const X=i/4%576,Y=i/2304|0;let zone='tete',joint=false;
+if(corps){if(!a)continue;const[cx,h]=a[Y/64|0][X/64|0],dx=Math.abs(X%64-cx),dy=Y%64-h;
+zone=dy>=15?'jambes':dx>7?'bras':'torse';if(zone=='bras'&&dy>=15)zone='jambes';joint=(zone=='bras'&&dy==8)||(zone=='jambes'&&dy==21)}
+if(!rb[zone])continue;const l=.3*o[i]+.59*o[i+1]+.11*o[i+2];
+const M=METAUX[v.metal]||METAL;let n=M[l<60?0:l<120?1:l<165?2:l<215?3:4];if(joint)n=M[0];if(zone=='torse'&&Y%64==a[Y/64|0][X/64|0][1]+6&&Math.abs(X%64-a[Y/64|0][X/64|0][0])<1.5)n=v.metal=="Néon"?"#ff4fd8":"#4fe3ff";
+for(let j=0;j<3;j++)o[i+j]=parseInt(n.slice(1+2*j,3+2*j),16)}
+x.putImageData(im,0,0);g.drawImage(k,0,0)};
+// plusieurs tetes : copies de la tete (cheveux et chapeau compris) placees derriere les epaules
+const base=compose;compose=function(){base();const n=+v.tetes||1,a=n>1&&ancresCorps();if(!a)return;
+const src=document.createElement('canvas');src.width=576;src.height=256;src.getContext('2d').drawImage(feuille,0,0);
+const g=feuille.getContext('2d');g.save();g.globalCompositeOperation='destination-over';
+for(let r=0;r<4;r++)for(let f=0;f<9;f++){const[cx,h]=a[r][f],x=f*64+Math.round(cx)-10,y=r*64+Math.max(0,h-26);
+for(const dx of n==2?[13]:[-13,13])g.drawImage(src,x,y,21,28,x+dx,y+3,21,28)}g.restore()};
+const o=document.createElement('div');o.id='options';$('barre').after(o);
+const l=o.appendChild(document.createElement('label')),sel=l.appendChild(document.createElement('select'));
+[1,2,3].forEach(n=>sel.add(new Option(n+(n>1?' têtes':' tête'),n)));sel.onchange=()=>{v.tetes=+sel.value;compose()};
+o.append('Robot : ');const cases=[['tete','Tête'],['bras','Bras'],['torse','Torse'],['jambes','Jambes']].map(([k,nom])=>{const l=o.appendChild(document.createElement('label')),c=l.appendChild(document.createElement('input'));c.type='checkbox';l.append(nom);c.onchange=()=>{v.robot={...v.robot,[k]:c.checked};compose();menu()};return[k,c]});
+const m=menu;menu=function(){m();sel.value=v.tetes||1;for(const[k,c]of cases)c.checked=!!v.robot?.[k]};compose();menu()}
+</script>
 <script src="anim/liste.js"></script>
 <style>#essai{position:fixed;inset:0;z-index:20;background:#14102b;text-align:center;overflow:auto}#essai canvas{position:static;width:min(960px,96vw);border-radius:12px;background:#86d068;image-rendering:pixelated}#essai p{margin:6px}</style>
 <script>
@@ -236,7 +266,7 @@ const paquets={},paquet=q=>{let n=window.DEBUTS.length-1;while(n&&window.DEBUTS[
 return paquets[n]||=new Promise((ok,non)=>{const sc=document.createElement("script");sc.src="anim/"+n+".js";sc.onload=ok;sc.onerror=()=>{delete paquets[n];sc.remove();non()};document.head.append(sc)})};
 const planche=a=>{ANIM=a;compose();const f=feuille;ANIM=null;return f};
 function ouvre(){const d=document.body.appendChild(document.createElement("div"));d.id="essai";
-d.innerHTML='<p><b>Terrain d’essai</b> — flèches ou ZQSD : marcher · Maj : courir · Espace : sauter · J : attaquer · H : tomber · <button id="quitte">Retour à l’éditeur</button></p><canvas width="480" height="270"></canvas><p id="info">Chargement…</p>';
+d.innerHTML='<p><b>Terrain d’essai</b> — flèches ou ZQSD : marcher · Maj : courir · Espace : sauter · J : attaquer · K : parer · C : s’accroupir · H : tomber · <button id="quitte">Retour à l’éditeur</button></p><canvas width="480" height="270"></canvas><p id="info">Chargement…</p>';
 const c=d.querySelector("canvas").getContext("2d"),S={},touches={};let fini=false;
 // première passe pour charger les images, puis composition des planches
 const prépare=()=>{manque=new Set();const infos=[];for(const a of["run","jump","slash","hurt"]){manque=new Set();S[a]=planche(a);if(manque.size)infos.push({run:"Courir",jump:"Sauter",slash:"Attaquer",hurt:"Tomber"}[a]+" : "+[...manque].join(", "))}S.walk=planche(null);
@@ -247,7 +277,7 @@ const bloque=(x,y)=>x<16||x>464||y<40||y>262||caisses.some(([a,b])=>Math.abs(x-a
 const bas=e=>{if(!/^(Arrow|Key|Space|Shift)/.test(e.code))return;e.preventDefault();touches[e.code]=true;const a={Space:"jump",KeyJ:"slash",KeyH:"hurt"}[e.code];if(a&&!J.a){J.a=a;J.t=performance.now()}};
 const haut=e=>touches[e.code]=false;addEventListener("keydown",bas);addEventListener("keyup",haut);
 const man=d.appendChild(document.createElement("div"));man.className="manette";
-for(const[txt,code]of[["◀","ArrowLeft"],["▲","ArrowUp"],["▼","ArrowDown"],["▶","ArrowRight"],["Courir","ShiftLeft"],["Sauter","Space"],["Attaquer","KeyJ"],["Tomber","KeyH"]]){const k=man.appendChild(document.createElement("button"));k.textContent=txt;
+for(const[txt,code]of[["◀","ArrowLeft"],["▲","ArrowUp"],["▼","ArrowDown"],["▶","ArrowRight"],["Courir","ShiftLeft"],["Sauter","Space"],["Attaquer","KeyJ"],["Parer","KeyK"],["S’accroupir","KeyC"],["Tomber","KeyH"]]){const k=man.appendChild(document.createElement("button"));k.textContent=txt;
 const envoie=t=>dispatchEvent(new KeyboardEvent(t,{code}));
 if(code=="ShiftLeft")k.onclick=()=>{envoie(k.classList.toggle("on")?"keydown":"keyup")};
 else{k.onpointerdown=e=>{e.preventDefault();k.setPointerCapture(e.pointerId);envoie("keydown")};k.onpointerup=k.onpointercancel=()=>envoie("keyup")}
@@ -257,7 +287,7 @@ let avant=performance.now();
 function boucle(t){if(fini)return;const dt=Math.min(50,t-avant)/1000;avant=t;
 let dx=(touches.ArrowRight||touches.KeyD?1:0)-(touches.ArrowLeft||touches.KeyA?1:0),dy=(touches.ArrowDown||touches.KeyS?1:0)-(touches.ArrowUp||touches.KeyW?1:0);
 const court=touches.ShiftLeft||touches.ShiftRight,nage=J.x>eau[0]&&J.x<eau[0]+eau[2]&&J.y>eau[1]&&J.y<eau[1]+eau[3];
-if(J.a&&J.a!="jump")dx=dy=0;
+const bas2=!J.a&&touches.KeyC,pare=!J.a&&!bas2&&touches.KeyK;if(J.a&&J.a!="jump"||bas2||pare)dx=dy=0;
 if(dx||dy){J.dir=dy<0?0:dy>0?2:dx<0?1:3;const v=(nage?35:court?120:65)*dt,libre=(x,y)=>J.a=="jump"?x>16&&x<464&&y>40&&y<262:!bloque(x,y);
 if(libre(J.x+dx*v,J.y))J.x+=dx*v;if(libre(J.x,J.y+dy*v))J.y+=dy*v}
 let anim=dx||dy?(court&&!nage?"run":"walk"):"walk",f=0;
@@ -265,10 +295,105 @@ if(dx||dy)f=anim=="run"?Math.floor(t/90)%8:1+Math.floor(t/100)%8;
 let saut=0;if(J.a){const n={jump:5,slash:6,hurt:6}[J.a],k=(t-J.t)/(J.a=="hurt"?180:110);if(k>=n+(J.a=="hurt"?4:0)){if(J.a=="jump"&&bloque(J.x,J.y))J.y+=24;J.a=null}else{anim=J.a;f=Math.min(n-1,Math.floor(k));if(J.a=="jump")saut=Math.sin(Math.PI*k/n)*22}}
 c.fillStyle="#86d068";c.fillRect(0,0,480,270);c.fillStyle="#3f9fdc";c.fillRect(...eau);
 const objets=caisses.map(([a,b])=>[b+24,()=>{c.fillStyle="#8a5c34";c.fillRect(a,b,24,24);c.strokeStyle="#5a3a20";c.strokeRect(a+2,b+2,20,20)}]);
-objets.push([J.y,()=>{if(!S[anim])return;const rang=anim=="hurt"?0:J.dir,h=nage&&!saut?42:64;c.fillStyle="#0003";c.beginPath();c.ellipse(J.x,J.y,14,5,0,0,7);c.fill();c.drawImage(S[anim],f*64,rang*64,64,h,J.x-32,J.y-60-saut+(64-h)*.7,64,h)}]);
+objets.push([J.y,()=>{if(!S[anim])return;const rang=anim=="hurt"?0:J.dir,h=nage&&!saut?42:64;c.fillStyle="#0003";c.beginPath();c.ellipse(J.x,J.y,14,5,0,0,7);c.fill();posture(c,S,anim,f,rang,h,J,saut,bas2,pare,t)}]);
 objets.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());requestAnimationFrame(boucle)}
 requestAnimationFrame(boucle)}
 const b=document.createElement("button");b.textContent="🎮 Essayer mon personnage";b.style.cssText="background:#ffd75e;color:#231b45;font-weight:700";b.onclick=()=>{b.blur();ouvre()};$("barre").append(b)}
+</script>
+<script>
+// Variantes de vetements : le dessin d'origine avec un motif ; "#motif" est ajoute au chemin de l'image
+{const MOTIFS={"rayé":(x,y)=>y%5<2,"rayures droites":x=>x%5<2,"à carreaux":(x,y)=>(x>>2^y>>2)&1,"à pois":(x,y)=>x%5<2&&(y+(x/5|0)*2)%5<2,"bicolore":x=>x<32,"bordé":()=>0,"diagonales":(x,y)=>(x+y)%6<3},
+TEINTES={"blanc":[235,235,235],"or":[240,190,50],"rouge":[210,60,55],"vert":[60,170,90],"bleu":[60,110,215],"noir":[45,42,55]};window.TEINTES=TEINTES;
+for(const k of["cape","dos","robe","armure","pieds","bas","veste","haut","cou","bouclier","main","autres","ailes","queue","barbe","visage"]){const base=[...J.S.male[k]],noms=Object.keys(MOTIFS),ajout=[];
+for(const t of Object.keys(TEINTES))for(let m=0;m<noms.length;m++)for(const[j,[n,o]]of base.entries()){if(base.length+ajout.length>=100)break;const motif=noms[(j+m)%noms.length];
+ajout.push([n+" · "+motif+" "+t,Object.fromEntries(Object.entries(o).map(([c,l])=>[c,l.map(p=>p&&p+"#"+motif+"~"+t)]))])}
+for(const s in J.S)J.S[s][k]=[...J.S[s][k],...ajout]}
+const dessine=calque,image=charge;charge=p=>image(p&&p.split("#s")[0].replace(/(\.png)#.*$/,"$1"));
+calque=function(g,p,c,r){const i=p?p.indexOf(".png#"):-1;if(i<0)return dessine(g,p,c,r);
+const[nom,t]=p.slice(i+5).split("~"),f=MOTIFS[nom],T=window.TEINTES[t],k=document.createElement('canvas');k.width=576;k.height=256;const x=k.getContext('2d');dessine(x,p.slice(0,i+4),c,r);
+if(f){const im=x.getImageData(0,0,576,256),d=im.data,plein=(X,Y)=>Y<256&&d[(Y*576+X)*4+3]>0,or=nom=="bordé";
+const bord=[];if(or)for(let Y=0;Y<256;Y++)for(let X=0;X<576;X++)if(plein(X,Y)&&(!plein(X,Y+2)||!plein(X,Y+3)))bord.push((Y*576+X)*4);
+const teinte=j=>{const l=d[j]+d[j+1]+d[j+2];if(l<70)return;const b=Math.max(.35,Math.min(1.15,l/450));for(let q=0;q<3;q++)d[j+q]=Math.min(255,T[q]*b)};
+if(or)bord.forEach(teinte);else for(let Y=0;Y<256;Y++)for(let X=0;X<576;X++){const j=(Y*576+X)*4;if(d[j+3]&&f(X%64,Y%64))teinte(j)}
+x.putImageData(im,0,0)}g.drawImage(k,0,0)};
+const o=document.getElementById('options'),sel=o.appendChild(document.createElement('select'));["Acier",...Object.keys(METAUX)].forEach(n=>sel.add(new Option("Robot : "+n,n)));
+sel.onchange=()=>{v.metal=sel.value;compose();menu()};const m=menu;menu=function(){m();sel.value=v.metal||"Acier"};compose();menu()}
+</script>
+<script>
+// Effets magiques animes, dessines sur chaque image, et nouvelles tenues
+{const base=compose,EFFETS=["Aucun effet","Orbes autour du corps","Orbes autour de la tête","Aura","Flammes","Étincelles","Anneau au sol"];
+compose=function(){base();const e=+v.effet||0;if(!e)return;const g=feuille.getContext('2d'),coul=v.c_effet||"#5fd8ff";
+const point=(x,y,t,devant)=>{g.globalCompositeOperation=devant?'source-over':'destination-over';g.fillStyle=coul;g.fillRect(x-t,y-t+1,2*t+1,2*t-1);g.fillRect(x-t+1,y-t,2*t-1,2*t+1);if(devant){g.fillStyle="#fff";g.fillRect(x-1,y-1,1,1)}};
+for(let r=0;r<4;r++)for(let f=0;f<9;f++){g.save();g.beginPath();g.rect(f*64,r*64,64,64);g.clip();const X=f*64+32,Y=r*64,a=(f%8)/8*Math.PI*2;
+if(e<3)for(let i=0;i<3;i++){const b=a/(e==1?1:1)+i*Math.PI*2/3,s=Math.sin(b);point(Math.round(X+Math.cos(b)*(e==1?22:17)),Math.round(Y+(e==1?40:16)+s*(e==1?8:5)),2,s>0)}
+if(e==3){g.globalCompositeOperation='destination-over';g.globalAlpha=.35+.15*Math.sin(a);g.fillStyle=coul;g.beginPath();g.ellipse(X,Y+38,20,27,0,0,7);g.fill()}
+if(e==4)for(let i=0;i<14;i++){const h=(i*7+(f%8)*4)%32;point(X-20+i*3,Y+61-h,h<12?2:1,false)}
+if(e==5)for(let i=0;i<7;i++)if((i+f)%3)point(X-22+(i*17+(f%8)*3)%45,Y+10+(i*23+(f%8)*5)%50,1,true);
+if(e==6)for(let i=0;i<20;i++){const b=a/4+i*Math.PI/10,s=Math.sin(b);point(Math.round(X+Math.cos(b)*22),Math.round(Y+58+s*5),1,false)}
+g.restore()}};
+const o=document.getElementById('options'),sel=o.appendChild(document.createElement('select'));EFFETS.forEach((n,i)=>sel.add(new Option(n,i)));
+const c=o.appendChild(document.createElement('input'));c.type='color';c.title='Couleur de la magie';
+sel.onchange=()=>{v.effet=+sel.value;compose()};c.oninput=()=>{v.c_effet=c.value;compose()};
+const m=menu;menu=function(){m();sel.value=v.effet||0;c.value=v.c_effet||"#5fd8ff"};
+const ligne=[...document.querySelectorAll('div')].find(d=>d.firstChild?.textContent=="Tenues : ");
+const un=l=>l[Math.random()*l.length|0],C=["#d2483f","#3f6fd1","#3d9b5a","#8a52c4","#e8892f","#4a4a52","#9a6b43"];
+const T={Chevalier:{haut:/longsleeve/,armure:/plate/,chapeau:/helmet/,pieds:/armour/,bas:/pants/,main:/sword/,bouclier:/shield/,cape:/solid/},
+Voleur:{haut:/longsleeve/,bas:/pants|hose/,pieds:/boots/,cape:/solid|tattered/,main:/dagger/,chapeau:/hood|bandana/},
+Archer:{haut:/longsleeve/,bas:/pants|leggings/,pieds:/boots/,main:/^arc|bow/,dos:/quiver/},
+Forgeron:{haut:/shortsleeve/,veste:/apron/,bas:/pants/,pieds:/boots/,main:/hammer|smash|axe/,barbe:/./},
+Roi:{haut:/formal|longsleeve/,bas:/formal|pants/,pieds:/boots|shoes/,cape:/solid|trim/,chapeau:/crown/,cou:/necklace|amulet/},
+Archimage:{robe:/./,cape:/./,chapeau:/wizard|celestial/,main:/^magic/,barbe:/./,effet:1},
+Démon:{ailes:/bat/,queue:/lizard|wolf/,bas:/pants/,pieds:/boots/,effet:4},
+Ange:{ailes:/feather|bird|angel/,haut:/longsleeve/,bas:/formal|pants/,pieds:/shoes|sandals/,effet:2}};
+for(const[n,t]of Object.entries(T)){const b=ligne.appendChild(document.createElement('button'));b.textContent=n;b.onclick=()=>{
+for(const[k]of J.K)if(k!="tete"&&k!="cheveux"){v[k]=v[k+"+1"]=v[k+"+2"]="";v["c_"+k]="#ffffff"}
+for(const k of Object.keys(v))if(k.startsWith("r_"))delete v[k];
+for(const[k,q]of Object.entries(t)){if(k=="effet")continue;const l=J.S[v.sexe][k].map(e=>e[0]).filter(x=>q.test(x)&&!x.includes(" · ")&&tri[k+"|"+x]!="Exclu");if(l.length){v[k]=un(l);v["o_"+k]="";v["c_"+k]=k=="barbe"?"#7a4a28":un(C)}}
+v.effet=t.effet||0;v.c_effet=n=="Démon"?"#ff7a2a":n=="Ange"?"#ffe36a":un(["#5fd8ff","#c86bff"]);compose();menu()}}
+compose();menu()}
+</script>
+<script>
+{window.posture=function(c,S,anim,f,rang,h,J,saut,accroupi,pare,t){const x=J.x-32,y=J.y-60-saut+(64-h)*.7,poing=anim=="slash"&&!v.main;
+if(!accroupi&&!pare&&!poing){c.drawImage(S[anim],f*64,rang*64,64,h,x,y,64,h);return}
+const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.drawImage(S.walk,0,rang*64,64,64,0,0,64,64);
+const d=g.getImageData(22,38,20,12).data,n={};for(let i=0;i<d.length;i+=4)if(d[i+3]&&d[i]+d[i+1]+d[i+2]>250){const q=`rgb(${d[i]},${d[i+1]},${d[i+2]})`;n[q]=(n[q]||0)+1}
+const peau=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||"#e4a47c";
+const bras=(x1,y1,x2,y2)=>{g.lineCap='round';for(const[w,col]of[[6,"#271920"],[4,peau]]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}};
+const[dx,dy]=[[0,-1],[-1,0],[0,1],[1,0]][rang];
+if(pare){if(rang==2){bras(21,48,40,31);bras(43,48,24,31)}else if(rang==0){bras(21,45,19,34);bras(43,45,45,34)}else{bras(32+dx*4,46,32+dx*12,30);bras(32+dx*12,44,32+dx*5,32)}}
+if(poing){const e=[3,9,14,14,8,3][f]||3,bx=32+(dx||-.6)*e,by=45+dy*e*.7;if(rang==0)g.globalCompositeOperation='destination-over';bras(32+(dx?0:-7),43,bx,by);bras(bx,by,bx+dx,by+dy)}
+if(accroupi){c.drawImage(k,0,0,64,46,x,y+9,64,46);c.drawImage(k,0,52,64,12,x,y+55,64,9);return}
+c.drawImage(k,x+(poing?dx*3:0),y+(poing?dy*2:0))};
+// nouvelles formes d'armes et de boucliers, dessinees pixel par pixel
+const G={},prec=charge;charge=p=>p&&p.startsWith("gen/")?G[p.split("#")[0]]:prec(p);
+const TONS={acier:"#b8c4d4",or:"#f0c53f",bois:"#9a6434",rubis:"#d2483f",saphir:"#3f6fd1","émeraude":"#3d9b5a",ombre:"#4a3a6a"},BOIS="#7a4a28";
+const trait=(g,col,w,pts,plein)=>{for(const[l,cl]of[[w+2,"#1c1418"],[w,col]]){g.lineWidth=l;g.strokeStyle=cl;g.lineJoin=g.lineCap='round';g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));if(plein)g.closePath();g.stroke()}if(plein){g.fillStyle=col;g.fill()}};
+const rond=(g,col,x,y,r)=>{g.fillStyle="#1c1418";g.beginPath();g.arc(x,y,r+1,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle="#fff9";g.fillRect(x-r/2,y-r/2,2,2)};
+const manche=(g,h=-20,b=12)=>trait(g,BOIS,2,[[0,b],[0,h]]);
+const ARMES={"arc court":(g,c)=>{trait(g,"#ddd",1,[[0,-10],[0,10]]);trait(g,c,2,[[0,-10],[-5,-5],[-6,0],[-5,5],[0,10]])},
+"arc long":(g,c)=>{trait(g,"#ddd",1,[[1,-18],[1,13]]);trait(g,c,2,[[1,-18],[-6,-10],[-7,0],[-6,8],[1,13]])},
+"arc recourbé":(g,c)=>{trait(g,"#ddd",1,[[-1,-13],[-1,12]]);trait(g,c,2,[[2,-15],[-1,-13],[-7,-6],[-3,0],[-7,6],[-1,12],[2,14]])},
+"bâton à orbe":(g,c)=>{manche(g);rond(g,c,0,-23,4)},
+"bâton croissant":(g,c)=>{manche(g);trait(g,c,2,[[-5,-27],[-5,-22],[0,-19],[5,-22],[5,-27]]);rond(g,"#fff",0,-25,1)},
+"bâton à cristal":(g,c)=>{manche(g);trait(g,c,2,[[0,-29],[4,-23],[0,-18],[-4,-23]],1)},
+"bâton crâne":(g,c)=>{manche(g);rond(g,"#e8e2d0",0,-23,4);g.fillStyle=c;g.fillRect(-3,-24,2,2);g.fillRect(1,-24,2,2)},
+"trident":(g,c)=>{manche(g,-18);trait(g,c,2,[[-5,-27],[-5,-18],[5,-18],[5,-27]]);trait(g,c,2,[[0,-18],[0,-29]])},
+"katana":(g,c)=>{trait(g,c,2,[[0,0],[-1,-10],[-3,-17],[-7,-23]]);trait(g,"#333",2,[[0,1],[1,7]]);trait(g,"#c99522",1,[[-3,1],[3,1]])},
+"espadon":(g,c)=>{trait(g,c,4,[[0,0],[0,-22]]);trait(g,"#c99522",2,[[-6,1],[6,1]]);manche(g,3,9)},
+"hache double":(g,c)=>{manche(g);trait(g,c,2,[[0,-18],[-8,-23],[-8,-11],[0,-15]],1);trait(g,c,2,[[0,-18],[8,-23],[8,-11],[0,-15]],1)},
+"marteau de guerre":(g,c)=>{manche(g,-16);trait(g,c,6,[[-5,-19],[5,-19]])},
+"faux":(g,c)=>{manche(g);trait(g,c,3,[[0,-19],[-7,-22],[-12,-18],[-14,-12]])},
+"orbe flottant":(g,c)=>{rond(g,c,-3,-12,5)},"grimoire":(g,c)=>{trait(g,c,2,[[-6,-7],[4,-7],[4,4],[-6,4]],1);trait(g,"#f4e9c8",1,[[-4,-3],[2,-3]])}};
+const BOUCLIERS={"bouclier rond":[[-7,-4],[-4,-8],[4,-8],[7,-4],[7,3],[4,7],[-4,7],[-7,3]],"pavois":[[-6,-12],[6,-12],[6,11],[-6,11]],"bouclier pointu":[[-7,-9],[7,-9],[6,1],[0,11],[-6,1]],
+"bouclier losange":[[0,-12],[8,0],[0,12],[-8,0]],"bouclier hexagone":[[0,-10],[8,-5],[8,5],[0,10],[-8,5],[-8,-5]]};
+const feuilles=(chemin,dessin,main)=>{const l=[0,1].map(devant=>{const k=document.createElement('canvas');k.width=576;k.height=256;k.complete=true;const g=k.getContext('2d');
+for(let r=0;r<4;r++){if((r!=0)!=!!devant)continue;const[px,py]=main[r];for(let f=0;f<9;f++){g.save();g.beginPath();g.rect(f*64,r*64,64,64);g.clip();g.translate(f*64+px,r*64+py+(f%4==2?1:0));if(r==0||r==3)g.scale(-1,1);dessin(g);g.restore()}}
+const im=g.getImageData(0,0,576,256);for(let i=3;i<im.data.length;i+=4)im.data[i]=im.data[i]>110?255:0;g.putImageData(im,0,0);
+const p="gen/"+chemin+"/"+devant+".png";G[p]=k;return p});return l};
+const ajoute=(k,nom,modeles)=>{for(const s in J.S)J.S[s][k]=[...J.S[s][k].slice(0,0),[nom,modeles],...J.S[s][k]]};
+for(const[nom,d]of Object.entries(ARMES).reverse())ajoute("main",nom,Object.fromEntries(Object.entries(TONS).map(([t,c])=>[t,feuilles(nom+"-"+t,g=>d(g,c),[[43,45],[28,46],[20,46],[37,46]])])));
+for(const[nom,pts]of Object.entries(BOUCLIERS).reverse())ajoute("bouclier",nom,Object.fromEntries(Object.entries(TONS).map(([t,c])=>[t,feuilles(nom+"-"+t,g=>{trait(g,c,2,pts,1);trait(g,"#e8e2d0",2,[[0,-4],[0,4]]);trait(g,"#e8e2d0",2,[[-3,0],[3,0]])},[[22,44],[37,45],[43,45],[30,45]])])));
+compose();menu()}
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>@media(max-width:800px){body{padding-right:8px!important;display:flex;flex-direction:column}#cote{position:static!important;width:auto!important;order:-1;text-align:center}#cote canvas{width:min(280px,80vw)!important;height:auto!important}}</style><details id="licences" style="margin:16px;color:#fff;font:14px sans-serif"><summary style="cursor:pointer;font-weight:700">Crédits et licences</summary>
