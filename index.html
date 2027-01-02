@@ -155,8 +155,8 @@ let groupe=1,cat="cheveux",avancé=false;
 function vignette(k,nom){const t=document.createElement("canvas");t.width=48;t.height=56;const x=t.getContext("2d"),d=J.S[v.sexe],e=nom&&d[k].find(e=>e[0]==nom);
 let l=[];if(e){const o=Object.keys(e[1]);l=e[1][o.includes(v["o_"+k])?v["o_"+k]:o[0]]}
 const tete=k=="tete"&&e?l[1]||d.base:d.base,couches=[[l[0]],[d.corps,v.peau],[tete,v.peau],[k=="tete"?"":l[1],v["c_"+k]]];
-const peint=()=>{x.clearRect(0,0,48,56);for(const[p,c]of couches){if(!p)continue;const g=document.createElement("canvas");g.width=576;g.height=256;calque(g.getContext("2d"),p,c);x.drawImage(g,8,136,48,56,0,0,48,56)}};
-for(const[p]of couches){if(!p)continue;const i=charge(p);if(i&&!(i.complete&&i.width))i.addEventListener("load",peint)}peint();return t}
+const peint=()=>{x.clearRect(0,0,48,56);for(const[p,c]of couches){if(!p)continue;const g=window.TAMPON||(window.TAMPON=Object.assign(document.createElement("canvas"),{width:576,height:256})),q=g.getContext("2d");q.clearRect(0,0,576,256);calque(q,p,c);x.drawImage(g,8,136,48,56,0,0,48,56)}};
+const lance=()=>{for(const[p]of couches){if(!p)continue;const i=charge(p);if(i&&!(i.complete&&i.width))i.addEventListener("load",peint)}peint()};if(window.IntersectionObserver){const o=new IntersectionObserver(l=>{if(l.some(e=>e.isIntersecting)){o.disconnect();lance()}},{rootMargin:'150px'});o.observe(t)}else lance();return t}
 menu=function(){const m=$("m");m.innerHTML="";const barre=(liste)=>{const d=document.createElement("div");d.className="onglets";m.append(d);for(const[n,on,f]of liste){const b=document.createElement("button");b.textContent=n;if(on)b.className="on";b.onclick=f;d.append(b)}};
 barre([...GROUPES.map(([n,c],i)=>[n,!avancé&&i==groupe,()=>{avancé=false;groupe=i;cat=c.find(k=>J.S[v.sexe][k]?.length)||c[0];menu()}]),["Toutes les options",avancé,()=>{avancé=true;menu()}]]);
 if(avancé){const d=document.createElement("div");d.id="vieux";const tabs=m.firstChild;ancien();m.prepend(tabs);return}
@@ -262,6 +262,7 @@ const m=menu;menu=function(){m();sel.value=v.tetes||1;for(const[k,c]of cases)c.c
 </script>
 <script src="anim/liste.js"></script>
 <style>#essai{position:fixed;inset:0;z-index:20;background:#14102b;text-align:center;overflow:auto}#essai canvas{position:static;width:min(960px,96vw);border-radius:12px;background:#86d068;image-rendering:pixelated}#essai p{margin:6px}</style>
+<script>window.memoire=(()=>{const tous=[];let nb=0;return()=>{let m=new WeakMap();tous.push(()=>m=new WeakMap());return{get:k=>m.get(k),set:(k,x)=>{if(++nb>40){nb=0;tous.forEach(f=>f())}m.set(k,x)}}}})();</script>
 <script>
 {window.D={};let attendus=0,ANIM=null,manque=new Set();const images={},chargeBase=charge;
 charge=function(p){if(!ANIM)return chargeBase(p);const q=p.replace(/\/walk(?=[./])/,"/"+ANIM);
@@ -417,7 +418,7 @@ compose();menu()}
 <style>.manette{display:none;flex-wrap:wrap;justify-content:center;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}.manette button{min-width:68px;min-height:56px;font-size:18px;-webkit-touch-callout:none}.manette button.on{background:#ffd75e}@media(pointer:coarse){.manette{display:flex}}</style>
 <script>
 /* Complément à 100 choix : fusions de deux dessins existants, puis teintes */
-{const cache=new WeakMap(),avantMix=charge;
+{const cache=window.memoire(),avantMix=charge;
 charge=function(p){if(!p||!p.startsWith('mix~'))return avantMix(p);
 const[,mode,filtre,p1,p2]=p.split('~'),a=p1?avantMix(p1):null,b=p2?avantMix(p2):null,pret=i=>i&&i.complete&&i.width;
 if(p1&&a&&!pret(a))return a;if(p2&&b&&!pret(b))return b;const base=a||b;if(!base)return null;
@@ -477,15 +478,15 @@ function fiche(){if(champs)for(const[k,e]of champs){const x=v.fiche?.[k]||'';if(
 bouton('💾 Sauvegarder mes PNJ',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({pnj,tri,favoris:fav})],{type:'application/json'}));a.download='mes-pnj.json';a.click()});
 const fichier=document.createElement('input');fichier.type='file';fichier.accept='.json';fichier.hidden=true;zone.append(fichier);
 bouton('📂 Restaurer',()=>fichier.click());
-fichier.onchange=async()=>{try{const d=JSON.parse(await fichier.files[0].text());if(!d.pnj)throw 0;ecrit('mespnj',{...pnj,...d.pnj});ecrit('tri',{...tri,...d.tri});ecrit('favoris',{...fav,...d.favoris});location.reload()}catch(e){fichier.value='';zone.append(' Fichier non reconnu.')}};
+fichier.onchange=async()=>{try{const d=JSON.parse(await fichier.files[0].text());if(!d.pnj)throw 0;ecrit('mespnj',{...pnj,...d.pnj});ecrit('tri',{...tri,...d.tri});ecrit('favoris2',{...fav,...d.favoris});location.reload()}catch(e){fichier.value='';zone.append(' Fichier non reconnu.')}};
 /* recherche et favoris au-dessus de la liste */
-let fav=lit('favoris')||{},texte='',seuls=false;
+let fav=lit('favoris2')||{},texte='',seuls=false;
 function outils(){const g=$('m').querySelector('.grille');if(!g||g.previousElementSibling?.className=='outils')return;
 const o=document.createElement('p');o.className='outils';g.before(o);
 const q=document.createElement('input');q.placeholder='Chercher (nom anglais)';q.value=texte;o.append(q);
-const cle=b=>v.sexe+'|'+b.title,filtre=()=>{for(const b of g.children){b.hidden=!b.title.toLowerCase().includes(texte)||(seuls&&!fav[cle(b)]);b.style.display=b.hidden?'none':'';b.style.outline=fav[cle(b)]?'2px solid gold':''}};
+const cat=()=>[...$('m').querySelectorAll('.onglets button.on')].map(x=>x.textContent).join('/'),cle=b=>v.sexe+'|'+cat()+'|'+b.title;seuls=false;const filtre=()=>{for(const b of g.children){b.hidden=!b.title.toLowerCase().includes(texte)||(seuls&&!fav[cle(b)]);b.style.display=b.hidden?'none':'';b.style.outline=fav[cle(b)]?'2px solid gold':''}};
 q.oninput=()=>{texte=q.value.toLowerCase();filtre()};
-bouton('★ Favori',()=>{const b=g.querySelector('.on');if(!b)return;fav[cle(b)]?delete fav[cle(b)]:fav[cle(b)]=1;ecrit('favoris',fav);filtre()},o);
+bouton('★ Favori',()=>{const b=g.querySelector('.on');if(!b||b.title=='Aucun')return;fav[cle(b)]?delete fav[cle(b)]:fav[cle(b)]=1;ecrit('favoris2',fav);filtre()},o);
 bouton(seuls?'Tout voir':'Voir mes favoris',e=>{seuls=!seuls;e.target.textContent=seuls?'Tout voir':'Voir mes favoris';filtre()},o);filtre()}
 new MutationObserver(outils).observe($('m'),{childList:true});outils();fiche()}
 </script>
@@ -512,7 +513,7 @@ $('garder').addEventListener('click',()=>{const n=$('nom').value.trim();if(!pnj[
 </script>
 <script>
 /* Nouveaux bâtons : la tête d'une arme de base posée sur le manche d'une autre, vue par vue */
-{const cache=new WeakMap(),avantTete=charge;
+{const cache=window.memoire(),avantTete=charge;
 charge=function(p){if(!p||!p.startsWith('tip~'))return avantTete(p);
 const[,couche,haut,h,s]=p.split('~'),lire=x=>x.split('|').map(q=>q?avantTete(q):null),A=lire(h),B=lire(s),tous=[...A,...B].filter(Boolean);
 const attente=tous.find(i=>!i.complete||!i.width);if(attente)return attente;
@@ -532,7 +533,7 @@ J.S[s].main=[...ajout,...l]}
 compose();menu()}
 </script><script>
 /* Épées enchantées, blessures, export des 4 vues */
-{const cache=new WeakMap(),avantEpee=charge;
+{const cache=window.memoire(),avantEpee=charge;
 charge=function(p){if(!p||!p.startsWith('epee~'))return avantEpee(p);const[,teinte,q]=p.split('~'),a=avantEpee(q);if(!a||!a.complete||!a.width)return a;
 let m=cache.get(a);if(!m)cache.set(a,m=new Map());if(m.has(teinte))return m.get(teinte);
 const n=document.createElement('canvas');n.width=a.width;n.height=a.height;const x=n.getContext('2d');x.drawImage(a,0,0);
@@ -546,7 +547,7 @@ const E=l.find(e=>e[0]==base),titre=nom+' '+el;if(!E||l.some(e=>e[0]==titre))con
 ajout.push([titre,Object.fromEntries(Object.entries(E[1]).map(([c,v_])=>[c,v_.map(q=>q?'epee~'+teinte+'~'+q:'')]))])}
 J.S[s].main=[...ajout,...l]}
 /* blessures 1 à 6, rangées dans « Autres » et déplaçables avec « Côté / position » */
-const W='spritesheets/body/wound/',cacheB=new WeakMap(),avantB=charge,ZONES={visage:[3,-8,6],main:[9,11,6],jambe:[3,19,7]};
+const W='spritesheets/body/wound/',cacheB=window.memoire(),avantB=charge,ZONES={visage:[3,-8,6],main:[9,11,6],jambe:[3,19,7]};
 charge=function(p){if(!p||!p.startsWith('bl~'))return avantB(p);const z=p.slice(3),im=avantB(W+'ribs/walk.png'),a=ancresCorps();if(!im||!im.complete||!im.width)return im;if(!a)return null;
 let m=cacheB.get(im);if(!m)cacheB.set(im,m=new Map());const cle=z+v.sexe;if(m.has(cle))return m.get(cle);const k=document.createElement('canvas');k.width=576;k.height=256;const g=k.getContext('2d');g.imageSmoothingEnabled=false;
 const boite=(r,f)=>{const t=document.createElement('canvas');t.width=t.height=64;const x=t.getContext('2d');x.drawImage(im,f*64,r*64,64,64,0,0,64,64);const d=x.getImageData(0,0,64,64).data;let a=64,b=64,c=-1,e=-1;for(let y=0;y<64;y++)for(let X=0;X<64;X++)if(d[(y*64+X)*4+3]){a=Math.min(a,X);b=Math.min(b,y);c=Math.max(c,X);e=Math.max(e,y)}return c<0?null:{t,x:a,y:b,w:c-a+1,h:e-b+1}};
@@ -614,7 +615,7 @@ for(const a of['run','jump']){const s=planche(a),k=document.createElement('canva
 </script>
 <script>
 /* Bois des armes créées : teintes prises sur la vraie canne. Sacs : bretelles du site devant ; carquois : sangle en travers */
-{const cache=new WeakMap(),avantW=charge;
+{const cache=window.memoire(),avantW=charge;
 charge=function(p){const im=avantW(p);if(!p||!p.startsWith('gen/')||!/main|weapon|bow|staff|arc|baton|lance/i.test(p)||!im||!im.width||im.complete===false)return im;
 if(cache.has(im))return cache.get(im);const e=J.S.male.main.find(e=>e[0]=='polearm cane'),ref=e&&avantW(Object.values(e[1])[0].find(Boolean));if(!ref||!ref.complete||!ref.width)return im;
 const brun=(d,i)=>d[i+3]&&d[i]>d[i+1]&&d[i+1]>=d[i+2]&&d[i]-d[i+2]>25&&d[i+1]<d[i]*.85,lum=(d,i)=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
@@ -629,7 +630,7 @@ for(let t=0;t<=12;t++){const x=f*64+Math.round(cx+s*(large-t*2*large/12)),y=r*64
 </script>
 <script>
 /* Vêtements : les motifs à plat sont remplacés par des détails qui gardent les plis et les contours d'origine */
-{const cache=new WeakMap(),avantH=charge;
+{const cache=window.memoire(),avantH=charge;
 charge=function(p){if(!p||!p.startsWith('hab~'))return avantH(p);const[,style,col,q]=p.split('~'),im=avantH(q);if(!im||!im.complete||!im.width)return im;
 let m=cache.get(im);if(!m)cache.set(im,m=new Map());const cle=style+col;if(m.has(cle))return m.get(cle);
 const k=document.createElement('canvas');k.width=im.width;k.height=im.height;const x=k.getContext('2d');x.drawImage(im,0,0);const W=k.width,data=x.getImageData(0,0,W,k.height),d=data.data,o=d.slice(),t=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16)),lum=i=>.3*o[i]+.59*o[i+1]+.11*o[i+2];
@@ -652,7 +653,7 @@ compose();menu()}
 </script>
 <script>
 /* Armures en métaux : on ne change que les pixels gris (le métal), les reflets restent */
-{const cache=new WeakMap(),avantM=charge,METAUX_A=[['en or','#d9a82e'],['en bronze','#a8682f'],['en cuivre','#c4603f'],['en acier noir','#4a4e5c'],['en argent','#dfe6f0'],['en émeraude','#2f9e6a'],['en saphir','#3a68c8'],['en rubis','#b03040']];
+{const cache=window.memoire(),avantM=charge,METAUX_A=[['en or','#d9a82e'],['en bronze','#a8682f'],['en cuivre','#c4603f'],['en acier noir','#4a4e5c'],['en argent','#dfe6f0'],['en émeraude','#2f9e6a'],['en saphir','#3a68c8'],['en rubis','#b03040']];
 charge=function(p){if(!p||!p.startsWith('met~'))return avantM(p);const[,col,q]=p.split('~'),im=avantM(q);if(!im||!im.complete||!im.width)return im;
 let m=cache.get(im);if(!m)cache.set(im,m=new Map());if(m.has(col))return m.get(col);const k=document.createElement('canvas');k.width=im.width;k.height=im.height;const x=k.getContext('2d');x.drawImage(im,0,0);
 const data=x.getImageData(0,0,k.width,k.height),d=data.data,t=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));
@@ -665,7 +666,7 @@ compose();menu()}
 </script>
 <script>
 /* Nouveaux vêtements assemblés avec des morceaux du site, et export des vêtements seuls */
-{const cache=new WeakMap(),avantA=charge;
+{const cache=window.memoire(),avantA=charge;
 /* asm~y~bas~dessus : la 1re image à partir de la ligne y de chaque case, puis la 2e par-dessus */
 charge=function(p){if(!p||!p.startsWith('asm~'))return avantA(p);const[,y,a,b]=p.split('~'),A=a?charge(a):null,B=b?charge(b):null,ok=i=>i&&i.complete&&i.width;if(a&&A&&!ok(A))return A;if(b&&B&&!ok(B))return B;const base=A||B;if(!base)return null;
 let m=cache.get(base);if(!m)cache.set(base,m=new Map());if(m.has(p))return m.get(p);const k=document.createElement('canvas');k.width=base.width;k.height=base.height;const g=k.getContext('2d');
@@ -727,7 +728,7 @@ const a=document.createElement('a');a.href=k.toDataURL();a.download=($('nom').va
 </script>
 <script>
 /* Dix créations : relief repris du vêtement d'origine, matières texturées, 5 tons, contour sombre */
-{const cache=new WeakMap(),avantN=charge,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+{const cache=window.memoire(),avantN=charge,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const R=Object.fromEntries(Object.entries({paille:'3a2408 7a5418 b9872c e2b94e fbe69a',rouge:'2c080c 66151c 9c2c2e cc5040 f08a68',bleu:'0b1028 1a2a55 2e4886 4c72b4 8aaede',brun:'1c0c04 45240f 6e4020 9a6434 cc9860',fourrure:'3c2e20 85725a bba888 e4d8bc fffaea',vert:'081a10 173820 2c5a34 4a8248 86b670',nuit:'07070f 161626 2a2a44 454568 77779c',violet:'1c0b33 3f1f6e 63369e 8f5cc8 c4a0ee',gris:'101018 2c2c3c 4a4c62 74788e b4b8c8'}).map(([k,s])=>[k,s.split(' ').map(x=>hex('#'+x))]));
 charge=function(p){if(!p||!p.startsWith('new~'))return avantN(p);const[,id,q]=p.split('~'),im=avantN(q);if(!im||!im.complete||!im.width)return im;
 let m=cache.get(im);if(!m)cache.set(im,m=new Map());if(m.has(id))return m.get(id);
@@ -934,13 +935,19 @@ const nav=document.body.appendChild(document.createElement('nav'));nav.id='barna
 const page=(id,icone,nom,cartes)=>{const s=app.appendChild(document.createElement('section'));pages[id]=s;for(const[titre,els,grille]of cartes){const l=els.filter(Boolean);if(!l.length)continue;const c=s.appendChild(document.createElement('div'));c.className='carte';c.appendChild(document.createElement('h3')).textContent=titre;const z=grille?c.appendChild(document.createElement('div')):c;if(grille)z.className='grappe';for(const e of l){e.classList.remove('cache');z.append(e)}}
 const b=nav.appendChild(document.createElement('button'));b.type='button';b.innerHTML='<span>'+icone+'</span>'+nom;b.onclick=()=>{for(const k in pages){pages[k].hidden=k!=id}for(const x of nav.children)x.classList.toggle('on',x==b);scrollTo(0,0)}};
 const aide=document.createElement('p');aide.innerHTML='<b>Habiller</b> : corps, vêtements, objets et tenues toutes prêtes.<br><b>Couleurs</b> : palettes LPC, effets, robot.<br><b>PNJ</b> : créer, nommer et garder tes personnages.<br><b>Jouer</b> : animations, lumière et retouches.<br><b>Exporter</b> : images pour ton jeu.';
-page('h','👕','Habiller',[['Choisir une pièce',[$('m')]],['Tenues toutes prêtes',[trouves.tenues]]]);
+page('h','👕','Habiller',[['Tenues toutes prêtes',[trouves.tenues]],['Choisir une pièce',[$('m')]]]);
 page('c','🎨','Couleurs',[['Couleurs d’origine LPC',[trouves.lpc]],['Effets, têtes et robot',[$('options')]]]);
 page('p','🧙','PNJ',[['Créer au hasard',[B.reel,trouves.verrous]],['Garder ce personnage',[trouves.garder,trouves.fiche]],['Fichier de sauvegarde',[B.sauver,B.restaurer],1]]);
 page('j','▶️','Jouer',[['Voir bouger',[B.essayer,B.anim,B.editeur,B.lumiere],1],['Retoucher',[B.cote,B.pinceau],1]]);
 page('e','💾','Exporter',[['Pour ton jeu',[trouves.export]],['Images',[B.image,B.vues],1],['Aide',[aide]],['Crédits',[B.credits,$('licences')||document.querySelector('details')]]]);
+/* le panneau « Couleurs d’une pièce » rejoint l'onglet Couleurs */
+const titre=[...document.querySelectorAll('h3')].find(h=>h.textContent.startsWith('Couleurs d’une pièce'));if(titre){const c=pages.c.appendChild(document.createElement('div'));c.className='carte';c.append(titre.parentNode)}
 document.querySelectorAll('input[type=file]').forEach(i=>app.append(i));
 for(const e of document.querySelectorAll('body>p,body>div:not(#app):not(#cote):not(#essai),#barre'))if(!e.textContent.trim()||e.id=='barre')e.style.display='none';
 nav.firstChild.click()});
+</script>
+<script>
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('button');if(!b)return;const tenue=b.parentNode?.textContent.startsWith('Tenues'),hasard=/Hasard|Au hasard|Vider|Créer 4 PNJ/.test(b.textContent);
+if(tenue||hasard)for(const k of Object.keys(v))if(k.startsWith('pal_')&&k!='pal_peau')delete v[k]},true);
 </script>
 
